@@ -429,8 +429,13 @@ def _try_nmap_scan(
         logger.debug("python-nmap not installed; skipping Nmap enrichment.")
         return {}
 
+    try:
+        nm = nmap.PortScanner()
+    except nmap.PortScannerError as exc:
+        logger.debug("Nmap unavailable; skipping enrichment: %s", exc)
+        return {}
+
     enriched: dict[int, dict[str, Any]] = {}
-    nm = nmap.PortScanner()
     args = f"-sV -T{timing} --version-intensity 5 --script=banner"
     if os_detect:
         args += " -O"
@@ -473,8 +478,8 @@ def _try_nmap_discovery(target: str, timeout: int = 15) -> set:
     except ImportError:
         return set()
 
-    nm = nmap.PortScanner()
     try:
+        nm = nmap.PortScanner()
         # -sn: Ping Scan - disable port scan
         # -PE: ICMP echo, -PS80,443: TCP SYN discovery, -PA22,80,443: TCP ACK discovery
         # nmap ping discovery is much more advanced than our simple sweep.

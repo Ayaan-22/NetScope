@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import nmap
 import pytest
 
 import main
@@ -86,6 +87,16 @@ def test_nmap_discovery_timeout_is_forwarded():
     with patch.dict("sys.modules", {"nmap": fake_nmap}):
         assert _try_nmap_discovery("127.0.0.1", timeout=7) == {"127.0.0.1"}
         assert scanner.scan.call_args.kwargs["timeout"] == 7
+
+
+def test_basic_scan_and_discovery_work_without_nmap_executable(monkeypatch):
+    def missing_nmap():
+        raise nmap.PortScannerError("nmap executable not found")
+
+    monkeypatch.setattr(nmap, "PortScanner", missing_nmap)
+
+    assert _try_nmap_scan("127.0.0.1", [80]) == {}
+    assert _try_nmap_discovery("127.0.0.1") == set()
 
 
 def test_linux_arp_table_parsing_uses_mac_column(monkeypatch):
