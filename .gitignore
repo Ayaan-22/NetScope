@@ -10,10 +10,9 @@ __pycache__/
 .Python
 build/
 develop-eggs/
-dist/
-downloads/
-!download-site/dist/
-!download-site/dist/downloads/
+/dist/
+/downloads/
+download-site/.openai/
 eggs/
 .eggs/
 lib/

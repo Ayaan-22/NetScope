@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Download NetScope for Windows to discover devices, inspect open ports, and review potential CVE matches from a local dashboard.">
+  <meta name="theme-color" content="#0b110f">
+  <title>NetScope · Download Center</title>
+  <link rel="icon" href="./assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./site.js?preview=control-center" defer></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="NetScope home">
+        <span class="brand-mark" aria-hidden="true"></span><span>NetScope</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#download">Release</a>
+        <a href="#preview">Preview</a>
+        <a href="#setup">Setup</a>
+      </nav>
+      <a class="button button-outline header-source" href="https://github.com/Ayaan-22/NetScope">View source</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero container" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="signal" aria-hidden="true"></span>Local network scanner</p>
+        <h1 id="hero-title">Know what’s<br><em>exposed.</em></h1>
+        <p class="lede">Discover devices, inspect open ports, and review potential CVE matches from a dashboard that runs on your PC.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="./downloads/NetScope-2.1.0-windows-x64.zip" download>
+            <span class="windows-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            Download for Windows
+          </a>
+          <a class="button button-outline" href="#preview">Preview the app</a>
+        </div>
+        <p class="hero-meta">v2.1.0 <span aria-hidden="true">·</span> Windows 64-bit <span aria-hidden="true">·</span> 13.9 MB ZIP</p>
+      </div>
+      <figure class="network-panel">
+        <div class="network-heading">
+          <div><span class="eyebrow">NETWORK VIEW</span><span class="network-subtitle">Host and service discovery</span></div>
+          <span class="sample-badge"><span aria-hidden="true"></span>Illustration</span>
+        </div>
+        <canvas id="network-map" width="600" height="388" aria-hidden="true"></canvas>
+        <figcaption class="network-caption">
+          <span><i class="legend-point legend-peer" aria-hidden="true"></i>Device</span>
+          <span><i class="legend-point legend-service" aria-hidden="true"></i>Open service</span>
+          <span><i class="legend-point legend-local" aria-hidden="true"></i>Scanner</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="download" class="container section download-section" aria-labelledby="download-title">
+      <div class="section-heading">
+        <p class="eyebrow">Download center</p>
+        <h2 id="download-title">Get NetScope.</h2>
+      </div>
+      <div class="release-panel">
+        <div class="release-main">
+          <div class="release-identity">
+            <div class="windows-tile" aria-hidden="true">
+              <span class="windows-icon"><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div><h3>Windows portable</h3><p>Includes the redesigned Control Center.</p></div>
+          </div>
+          <dl class="release-details">
+            <div><dt>Version</dt><dd>2.1.0</dd></div>
+            <div><dt>Architecture</dt><dd>x64</dd></div>
+            <div><dt>Download size</dt><dd>13.9 MB</dd></div>
+          </dl>
+          <a class="button button-primary release-download" href="./downloads/NetScope-2.1.0-windows-x64.zip" download>Download ZIP</a>
+        </div>
+        <details class="release-verification" id="checksum">
+          <summary>Verify the download <span class="chevron" aria-hidden="true"></span></summary>
+          <div class="verification-body">
+            <p>Compare the ZIP’s SHA-256 hash with the value below.</p>
+            <code id="release-digest">6a52addcb6a8d6c0f7502aa5933e8be874cfd220bf8f34166e63a37cf41d4077</code>
+            <div class="verification-actions">
+              <button class="button button-outline" id="copy-digest" type="button" hidden>Copy SHA-256</button>
+              <a class="button button-outline" href="./downloads/NetScope-2.1.0-windows-x64.zip.sha256" download>Download checksum</a>
+              <span id="copy-status" role="status"></span>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section id="preview" class="container section preview-section" aria-labelledby="preview-title">
+      <div class="section-heading preview-heading">
+        <div><p class="eyebrow">Inside the application</p><h2 id="preview-title">From ports to evidence.</h2></div>
+        <p>See how NetScope presents a scan, explains a candidate match, and summarizes the report.</p>
+      </div>
+      <div class="preview-shell">
+        <div class="preview-toolbar">
+          <div class="preview-tabs" role="tablist" aria-label="Application screenshots" hidden>
+            <button id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="preview-pane" data-preview="overview">Overview</button>
+            <button id="tab-evidence" type="button" role="tab" aria-selected="false" aria-controls="preview-pane" data-preview="evidence" tabindex="-1">Findings</button>
+            <button id="tab-breakdown" type="button" role="tab" aria-selected="false" aria-controls="preview-pane" data-preview="breakdown" tabindex="-1">Breakdown</button>
+          </div>
+          <span class="preview-label">Sample data</span>
+        </div>
+        <div id="preview-pane" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+          <a id="preview-full" class="screenshot-link" href="./assets/overview-control-center.webp" target="_blank" rel="noopener" aria-label="Open full-size overview screenshot in a new tab">
+            <img id="preview-image" src="./assets/overview-control-center.webp" width="1440" height="900" alt="NetScope overview showing scan totals and a table of open ports in a sample report" loading="lazy" decoding="async">
+          </a>
+          <p id="preview-description">See the selected target, summary metrics, and open ports in one report.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="setup" class="container section setup-section" aria-labelledby="setup-title">
+      <div class="section-heading">
+        <p class="eyebrow">First run</p>
+        <h2 id="setup-title">From ZIP to dashboard.</h2>
+      </div>
+      <ol class="setup-steps">
+        <li><h3>Extract the ZIP</h3><p>Use <strong>Extract All</strong> and keep NetScope.exe and its accompanying files in the same folder.</p></li>
+        <li><h3>Run NetScope.exe</h3><p>The dashboard opens in your default browser. Keep the NetScope console open while you use it.</p></li>
+        <li><h3>Start an assessment</h3><p>Choose a device or network you’re authorized to assess. Review the results or export a report as HTML, JSON, or CSV.</p></li>
+      </ol>
+      <div class="faq" aria-label="Common setup questions">
+        <details><summary>Do I need Python or Nmap? <span class="chevron" aria-hidden="true"></span></summary><p>Python comes with the Windows ZIP. Nmap is optional and can add service and version details when installed separately.</p></details>
+        <details><summary>Where are reports stored? <span class="chevron" aria-hidden="true"></span></summary><p>By default, reports and logs stay under <code>%LOCALAPPDATA%\NetScope</code> on your PC.</p></details>
+        <details><summary>Is the executable signed? <span class="chevron" aria-hidden="true"></span></summary><p>This release is unsigned. The <a href="#checksum" id="checksum-jump">download checksum</a> lets you compare your ZIP with the file distributed here.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand" href="#top" aria-label="NetScope home"><span class="brand-mark" aria-hidden="true"></span><span>NetScope</span></a>
+      <p>Open-source network assessment for Windows.</p>
+      <a href="https://github.com/Ayaan-22/NetScope">GitHub</a>
+    </div>
+  </footer>
+</body>
+</html>
