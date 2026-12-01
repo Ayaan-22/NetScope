@@ -169,10 +169,7 @@ In the dashboard, click **Use My Network** to auto-fill your current private LAN
 
 ### Portable Windows application (64-bit)
 
-Extract the Windows ZIP and double-click `NetScope.exe`. NetScope includes its
-Python runtime and opens the dashboard in your default browser. See the
-[Windows application guide](docs/windows-app.md) for data locations, optional
-Nmap setup, and the build command.
+Download the latest portable release from the [NetScope Download Center](https://ayaan-22.github.io/NetScope/), extract the Windows ZIP, and open `NetScope.exe`. NetScope includes its Python runtime and launches the dashboard in a standalone app window with a Windows system tray icon. See the [Windows application guide](docs/windows-app.md) for data locations, optional Nmap setup, shortcut creation, and the build command.
 
 ### Local (Python 3.10+)
 
