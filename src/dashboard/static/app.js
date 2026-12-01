@@ -2,6 +2,7 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 const severityOrder = ['critical', 'high', 'medium', 'low', 'info'];
 const severityIcons = { critical: '◆', high: '▲', medium: '●', low: '▽', info: 'i' };
+const scanPhases = { queued: 'Queued', discovery: 'Discover hosts', scanning: 'Scan ports', exporting: 'Save report' };
 const naturalOrder = new Intl.Collator(undefined, { numeric: true });
 const state = {
   reports: [], report: null, rows: [], visibleRows: [], jobs: [],
@@ -82,12 +83,14 @@ async function api(path, options = {}) {
   return response.json();
 }
 function setOffline(offline) {
+  const changed = state.offline !== offline;
   state.offline = offline;
   $('#offline-banner').classList.toggle('hidden', !offline);
   $('#offline-banner span').textContent = state.report
     ? 'Dashboard API is offline. Showing the last loaded data.'
     : 'Dashboard API is offline. Reconnect to load scan history.';
   updateActivity();
+  if (changed && !state.report) renderTable();
 }
 function formatDate(value) {
   const date = new Date(value);
@@ -105,13 +108,13 @@ function setTheme(theme, persist = false) {
   document.documentElement.dataset.theme = theme;
   const label = 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' theme';
   $('#theme-toggle').setAttribute('aria-label', label);
-  $('#theme-toggle').title = label;
+  $('#theme-toggle').dataset.tooltip = label;
   if (persist) { try { localStorage.setItem('netscope-theme', theme); } catch (_) { /* Storage may be unavailable. */ } }
 }
 function setCompact(compact, persist = false) {
   $('#results').classList.toggle('compact', compact);
   $('#compact-toggle').setAttribute('aria-pressed', String(compact));
-  $('#compact-toggle').title = compact ? 'Compact rows: 40px. Switch to 44px rows.' : 'Use 40px rows instead of 44px';
+  $('#compact-toggle').dataset.tooltip = compact ? 'Compact rows: 40px. Switch to 44px rows.' : 'Use 40px rows instead of 44px';
   if (persist) { try { localStorage.setItem('netscope-compact', String(compact)); } catch (_) { /* Optional preference. */ } }
   syncStickyHeader();
 }
@@ -129,7 +132,9 @@ function decorateSelects() {
 function setSetup(open, focus = true) {
   document.body.classList.toggle('setup-open', mobile.matches && open);
   document.body.classList.toggle('setup-collapsed', !open);
-  $('#toggle-setup').setAttribute('aria-expanded', String(open));
+  const toggle = $('#toggle-setup');
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.querySelector('span').textContent = open ? 'Hide scan setup' : 'Scan setup';
   const panel = $('#setup-panel');
   panel.toggleAttribute('inert', !open);
   if (mobile.matches && open) {
@@ -197,7 +202,7 @@ function readinessReason() {
 function updateReadiness() {
   const reason = readinessReason();
   $('#start-scan').disabled = Boolean(reason);
-  $('#start-scan').title = reason || 'Ready to scan the authorized target';
+  $('#start-scan').dataset.tooltip = reason || 'Ready to scan the authorized target';
   $('#scan-readiness').textContent = reason || 'Ready · Authorized target · Runs locally';
 }
 async function loadDefaults() {
@@ -257,18 +262,18 @@ async function loadReports(selectLatest = false) {
   const select = $('#report-select');
   select.replaceChildren(...reports.map((report) => {
     const option = new Option(reportLabel(report), report.id);
-    option.title = report.id;
+    option.dataset.tooltip = report.id;
     return option;
   }));
   if (!reports.length) {
     select.add(new Option('No saved assessments', ''));
-    select.disabled = true; select.title = 'No saved assessments';
+    select.disabled = true; select.dataset.tooltip = 'No saved assessments';
     state.reportToken += 1; state.report = null; state.rows = []; resetFilters();
     drawer.close(); setLoading(false); renderReport(); return;
   }
   select.disabled = false;
   const reportId = !selectLatest && reports.some((r) => r.id === state.report?.id) ? state.report.id : reports[0].id;
-  select.value = reportId; select.title = reportId;
+  select.value = reportId; select.dataset.tooltip = reportId;
   if (reportId !== state.report?.id) await loadReport(reportId);
 }
 async function loadReport(id) {
@@ -285,11 +290,11 @@ async function loadReport(id) {
       searchText.set(row, [row.host, row.hostname, row.port, row.service, row.version, row.banner, cves].join(' ').toLowerCase());
     }
     resetFilters(); setLoading(false); renderReport(); setOffline(false);
-    $('#report-select').value = id; $('#report-select').title = id;
+    $('#report-select').value = id; $('#report-select').dataset.tooltip = id;
   } catch (error) {
     if (token !== state.reportToken) return;
     setLoading(false);
-    if (previousId) { $('#report-select').value = previousId; $('#report-select').title = previousId; }
+    if (previousId) { $('#report-select').value = previousId; $('#report-select').dataset.tooltip = previousId; }
     setOffline(!error.status || error.status >= 500); renderReport(); toast('Could not load report: ' + error.message);
     throw error;
   }
@@ -298,19 +303,36 @@ function activeJob() { return state.jobs.find((job) => ['queued', 'running'].inc
 function updateActivity() {
   const job = activeJob();
   const status = $('#scan-status');
-  const message = state.offline ? 'API offline' : job ? titleCase(job.stage || job.status) + ' · ' + (job.request?.target || 'scan') : 'Connected · Local only';
+  const message = state.offline ? 'API offline' : job ? 'Scan active' : 'Local connection';
   if (status.textContent !== message) status.textContent = message;
-  status.classList.toggle('running', Boolean(job));
+  status.classList.toggle('running', Boolean(job) && !state.offline);
+  status.classList.toggle('offline', state.offline);
   updateReadiness();
-  $('#start-scan').innerHTML = job ? 'Scan in progress…' : '<svg><use href="#i-plus"/></svg>Start Scan';
+  const submit = $('#start-scan');
+  const label = job ? 'Scan in progress…' : 'Start Scan';
+  if (submit.textContent !== label) {
+    submit.innerHTML = job ? label : '<svg aria-hidden="true"><use href="#i-plus"/></svg>' + label;
+  }
   const activity = $('#scan-activity');
   activity.classList.toggle('hidden', !job);
-  if (job) {
-    const text = [titleCase(job.stage || job.status), job.message || 'Scan in progress', job.request?.target || ''].join(' · ');
-    if (activity.dataset.message !== text) {
-      activity.dataset.message = text;
-      activity.innerHTML = '<div><strong>' + escapeHtml(titleCase(job.stage || job.status)) + '</strong><span>' + escapeHtml(job.message || 'Scan in progress') + ' · <span class="mono">' + escapeHtml(job.request?.target || '') + '</span></span></div><progress aria-label="Scan in progress; percentage is not provided by the scanner"></progress>';
-    }
+  if (!job) return;
+
+  const stage = job.stage || job.status;
+  const target = job.request?.target || '';
+  const detail = job.message || 'Scan in progress';
+  const discovery = job.request?.discover_first || stage === 'discovery';
+  const activityKey = JSON.stringify([stage, target, detail, discovery, state.offline]);
+  if (activity.dataset.message !== activityKey) {
+    activity.dataset.message = activityKey;
+    const steps = Object.entries(scanPhases)
+      .filter(([name]) => name !== 'discovery' || discovery)
+      .map(([name, title]) => '<li' + (name === stage ? ' aria-current="step"' : '') + '>' + title + '</li>')
+      .join('');
+    activity.innerHTML = '<div class="activity-heading"><div><strong>' + escapeHtml(titleCase(stage))
+      + '</strong><p>' + escapeHtml(detail) + '</p></div><span class="activity-target mono">'
+      + escapeHtml(target) + '</span></div><ol class="scan-steps" aria-label="Scan stages">'
+      + steps + '</ol><progress aria-label="Scan in progress. Percentage unavailable."'
+      + (state.offline ? ' class="hidden"' : '') + '></progress>';
   }
 }
 async function loadJobs() {
@@ -321,7 +343,15 @@ async function loadJobs() {
     const list = $('#jobs-list');
     const markup = state.jobs.length ? state.jobs.map((job) => {
       const busy = ['queued', 'running'].includes(job.status);
-      return '<button class="job-item" data-report-id="' + escapeHtml(job.report_id || '') + '" type="button" title="' + (job.report_id ? 'Open saved scan report' : 'Job has no saved report yet') + '"><span class="job-top"><strong class="mono">' + escapeHtml(job.request?.target || 'Target') + '</strong><span class="job-status ' + (busy ? 'running' : '') + '">' + escapeHtml(job.status) + '</span></span><small>' + escapeHtml(job.message || job.stage || '') + '</small>' + (job.error ? '<small>' + escapeHtml(job.error) + '</small>' : '') + (busy ? '<progress aria-label="Scan in progress; percentage unavailable"></progress>' : '') + '<time>' + escapeHtml(formatDate(job.finished_at || job.started_at || job.created_at)) + '</time></button>';
+      const tone = busy ? 'running' : job.status === 'completed' ? 'completed' : job.status === 'failed' ? 'failed' : '';
+      const item = '<span class="job-top"><strong class="mono">' + escapeHtml(job.request?.target || 'Target')
+        + '</strong><span class="job-status ' + tone + '">' + escapeHtml(job.status) + '</span></span>'
+        + '<small>' + escapeHtml(job.message || job.stage || '') + '</small>'
+        + (job.error ? '<small>' + escapeHtml(job.error) + '</small>' : '')
+        + '<time>' + escapeHtml(formatDate(job.finished_at || job.started_at || job.created_at)) + '</time>';
+      return job.report_id ? '<button class="job-item" data-report-id="' + escapeHtml(job.report_id)
+        + '" type="button" data-tooltip="Open saved scan report">' + item + '</button>'
+        : '<article class="job-item">' + item + '</article>';
     }).join('') : '<p class="helper">No scan jobs. New assessments will appear here.</p>';
     if (list.innerHTML !== markup) list.innerHTML = markup;
     updateActivity();
@@ -334,10 +364,14 @@ async function loadJobs() {
 function renderReport() {
   const meta = state.report?.meta || {};
   const files = state.report?.files || {};
-  $('#report-title').textContent = state.report ? meta.target || state.report.id : 'Your network, in focus.';
-  $('#report-meta').textContent = state.report ? (formatDate(meta.scan_end || meta.generated) || 'Saved assessment') + ' · ' + (meta.hosts_targeted ?? meta.hosts_scanned ?? 0) + ' hosts targeted' : 'Local assessments · Evidence at a glance';
+  $('#overview').dataset.view = state.report ? 'report' : 'workspace';
+  $('#report-context').textContent = state.report ? 'Saved assessment' : 'Local workspace';
+  $('#report-title').textContent = state.report ? meta.target || state.report.id : 'Control center';
+  $('#report-meta').textContent = state.report
+    ? (formatDate(meta.scan_end || meta.generated) || 'Date unavailable') + ' · ' + plural(meta.hosts_targeted ?? meta.hosts_scanned ?? 0, 'host') + ' targeted'
+    : 'Set up an assessment or open a saved report.';
   renderMetrics();
-  for (const [id, kind] of [['#open-html', 'html'], ['#download-json', 'json']]) {
+  for (const [id, kind] of [['#open-html', 'html'], ['#download-json', 'json'], ['#download-csv', 'csv']]) {
     const enabled = Boolean(state.report && files[kind]);
     $(id).href = enabled ? '/api/reports/' + encodeURIComponent(state.report.id) + '/files/' + kind : '#';
     $(id).classList.toggle('disabled', !enabled); $(id).setAttribute('aria-disabled', String(!enabled));
@@ -346,6 +380,16 @@ function renderReport() {
   renderTable(); renderCharts(); updateActivity();
 }
 function renderMetrics() {
+  if (!state.report) {
+    for (const metric of $$('.metric')) metric.querySelector('strong').textContent = '—';
+    $('#metric-hosts-sub').textContent = 'Hosts with open ports';
+    $('#metric-services').textContent = 'Detected services';
+    $('#metric-cves').textContent = 'Candidate findings';
+    $('#metric-critical').textContent = 'Requires verification';
+    $('#confidence-note').classList.add('hidden');
+    $('#unverified-count').textContent = '';
+    return;
+  }
   const meta = state.report?.meta || {};
   const summary = overview();
   const services = new Set(summary.rows.map((row) => row.service || 'unknown'));
@@ -411,27 +455,35 @@ function renderTable() {
   state.page = Math.max(0, Math.min(state.page, pages - 1));
   const from = state.page * state.pageSize;
   const page = rows.slice(from, from + state.pageSize);
-  $('#result-count').textContent = rows.length + ' of ' + state.rows.length + ' ports';
+  $('#results').classList.toggle('no-report', !state.report);
+  $('#result-count').textContent = state.report ? rows.length + ' of ' + state.rows.length + ' ports' : '';
   $('#table-wrap').classList.toggle('hidden', !rows.length);
   $('#pagination').classList.toggle('hidden', !rows.length);
   $('#empty-state').classList.toggle('hidden', Boolean(state.rows.length));
   $('#no-matches').classList.toggle('hidden', !state.rows.length || Boolean(rows.length));
   const empty = $('#empty-state');
-  empty.querySelector('h3').textContent = state.offline && !state.report ? 'Connect to your local dashboard' : activeJob() && !state.report ? 'Assessment in progress' : state.report ? 'No open ports in this assessment' : 'No assessments yet';
-  empty.querySelector('p').textContent = activeJob() && !state.report ? 'Results will appear after the scanner finishes and saves the report. Progress is shown above.' : state.report ? 'This saved report contains no open-port results. Select another assessment or review your scan scope.' : 'Set up a local scan to see open ports and matched vulnerabilities here.';
+  const reconnect = state.offline && !state.report;
+  const waiting = Boolean(activeJob()) && !state.report;
+  empty.querySelector('h3').textContent = reconnect ? 'Connect to your local dashboard' : waiting ? 'Assessment in progress' : state.report ? 'No open ports in this assessment' : 'No assessments yet';
+  empty.querySelector('p').textContent = reconnect
+    ? 'Retry the connection to restore scan history and results.'
+    : waiting ? 'The findings appear when NetScope saves the report.'
+      : state.report ? 'This saved report contains no open-port results. Select another assessment or review your scan scope.'
+        : 'Set up a local scan to see open ports and potential CVE matches.';
+  $('#empty-setup').classList.toggle('hidden', reconnect || waiting);
   $('#results-body').innerHTML = page.map((row, index) => {
     const vulns = row.vulnerabilities || [];
     const band = riskBand(row.risk_score), rowSeverity = worstSeverity(row), score = Number(row.risk_score || 0);
     const cve = vulns[0];
     const unverified = hasUnverified(row);
     const confidenceTitle = 'Unverified wildcard match. Verify product and version; the saved score does not confirm a vulnerability.';
-    const cveHtml = cve ? '<span class="cve-pill ' + severity(cve.severity) + (isUnverified(cve) ? ' unverified' : '') + '" title="' + escapeHtml((isUnverified(cve) ? confidenceTitle + ' ' : '') + titleCase(severity(cve.severity)) + ' · ' + cve.cve_id) + '"><span aria-hidden="true">' + (isUnverified(cve) ? '?' : severityIcons[severity(cve.severity)]) + '</span><span class="sr-only">' + (isUnverified(cve) ? 'Unverified ' : '') + titleCase(severity(cve.severity)) + ' </span>' + highlight(cve.cve_id) + '</span>' + (vulns.length > 1 ? '<span class="cve-more" title="' + escapeHtml(vulns.slice(1).map((v) => v.cve_id + (isUnverified(v) ? ' (unverified)' : '')).join(', ')) + '">+' + (vulns.length - 1) + '</span>' : '') : '<span class="muted">None</span>';
+    const cveHtml = cve ? '<span class="cve-pill ' + severity(cve.severity) + (isUnverified(cve) ? ' unverified' : '') + '" data-tooltip="' + escapeHtml((isUnverified(cve) ? confidenceTitle + ' ' : '') + titleCase(severity(cve.severity)) + ' · ' + cve.cve_id) + '"><span aria-hidden="true">' + (isUnverified(cve) ? '?' : severityIcons[severity(cve.severity)]) + '</span><span class="sr-only">' + (isUnverified(cve) ? 'Unverified ' : '') + titleCase(severity(cve.severity)) + ' </span>' + highlight(cve.cve_id) + '</span>' + (vulns.length > 1 ? '<span class="cve-more" data-tooltip="' + escapeHtml(vulns.slice(1).map((v) => v.cve_id + (isUnverified(v) ? ' (unverified)' : '')).join(', ')) + '">+' + (vulns.length - 1) + '</span>' : '') : '<span class="muted">None</span>';
     return '<tr data-row-index="' + (from + index) + '"' + (rowSeverity !== 'none' ? ' style="--row-color:var(--' + rowSeverity + ')"' : '') + '>'
       + '<td><button class="host-link" aria-label="Inspect ' + escapeHtml(row.host) + ' port ' + escapeHtml(row.port) + '">' + highlight(row.host) + '</button></td>'
-      + '<td class="mono">' + highlight(row.port) + '</td><td title="' + escapeHtml(row.service) + '">' + highlight(row.service || 'unknown') + '</td>'
-      + '<td class="mono muted" title="' + escapeHtml(row.version) + '">' + highlight(row.version || 'unknown') + '</td>'
-      + '<td>' + (score === 0 ? '<span class="risk-none" title="No CVE-based risk score. An open port without a matched CVE is not established safe.">—<span class="sr-only"> No CVE-based score</span></span>' : '<span class="risk-pill ' + band + (unverified ? ' unverified' : '') + '" title="' + (unverified ? confidenceTitle : 'Report score; CVE matches require verification.') + '">' + score.toFixed(1) + ' <span class="band-name">' + band + '</span>' + (unverified ? '<span class="unverified-mark" aria-label="unverified">?</span>' : '') + '</span>') + '</td>'
-      + '<td class="mono muted" title="' + escapeHtml(row.banner || 'No banner captured') + '">' + (row.banner ? highlight(row.banner) : 'No banner') + '</td>'
+      + '<td class="mono">' + highlight(row.port) + '</td><td data-tooltip="' + escapeHtml(row.service) + '">' + highlight(row.service || 'unknown') + '</td>'
+      + '<td class="mono muted" data-tooltip="' + escapeHtml(row.version) + '">' + highlight(row.version || 'unknown') + '</td>'
+      + '<td>' + (score === 0 ? '<span class="risk-none" data-tooltip="No CVE-based risk score. An open port without a matched CVE is not established safe.">—<span class="sr-only"> No CVE-based score</span></span>' : '<span class="risk-pill ' + band + (unverified ? ' unverified' : '') + '" data-tooltip="' + (unverified ? confidenceTitle : 'Report score; CVE matches require verification.') + '">' + score.toFixed(1) + ' <span class="band-name">' + band + '</span>' + (unverified ? '<span class="unverified-mark" aria-label="unverified">?</span>' : '') + '</span>') + '</td>'
+      + '<td class="mono muted" data-tooltip="' + escapeHtml(row.banner || 'No banner captured') + '">' + (row.banner ? highlight(row.banner) : 'No banner') + '</td>'
       + '<td><div class="cve-cell">' + cveHtml + '</div></td></tr>';
   }).join('');
   $('#page-info').textContent = (from + 1) + '–' + Math.min(from + state.pageSize, rows.length) + ' · Page ' + (state.page + 1) + '/' + pages;
@@ -470,9 +522,9 @@ function renderBars(selector, items, kind) {
   $(selector).innerHTML = items.length ? items.map(({ name, count, unverified = 0 }) => {
     const selected = kind === 'severity' ? state.severity === name : kind === 'service' ? state.service === name : state.band === name;
     const width = count ? Math.max(kind === 'band' ? 12 : 0, count / max * 100) : 0;
-    const qualification = unverified ? '; includes ' + unverified + ' unverified ' + (kind === 'severity' ? 'matches' : 'ports') : '';
+    const qualification = unverified ? '. Includes ' + plural(unverified, kind === 'severity' ? 'unverified match' : 'unverified port') : '';
     const label = name === 'low' && kind === 'band' ? 'Low / unscored' : name;
-    return '<button class="bar-row ' + (kind === 'service' ? 'service-bar' : (kind === 'band' ? 'risk-bar ' : 'severity-bar ') + name) + (unverified ? ' unverified' : '') + '" data-chart-kind="' + kind + '" data-chart-value="' + escapeHtml(name) + '" aria-pressed="' + selected + '" title="' + escapeHtml(count + ' ' + label + qualification + (kind === 'band' ? '. Nonzero bars have a 12% minimum visual width; counts are exact.' : '')) + '" aria-label="Filter ' + (kind === 'severity' ? 'CVE severity' : kind === 'band' ? 'port risk' : 'service') + ' ' + escapeHtml(name) + ': ' + count + (kind === 'severity' ? ' candidate matches' : ' ports') + qualification + '"><span class="bar-label">' + (kind !== 'service' ? '<span class="severity-dot"></span>' : '') + escapeHtml(label) + (unverified ? ' <span class="unverified-mark" aria-hidden="true">?</span>' : '') + '</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:' + width + '%"></span></span><span class="bar-number">' + count + '</span></button>';
+    return '<button class="bar-row ' + (kind === 'service' ? 'service-bar' : (kind === 'band' ? 'risk-bar ' : 'severity-bar ') + name) + (unverified ? ' unverified' : '') + '" data-chart-kind="' + kind + '" data-chart-value="' + escapeHtml(name) + '" aria-pressed="' + selected + '" data-tooltip="' + escapeHtml(count + ' ' + label + qualification + (kind === 'band' ? '. Nonzero bars have a 12% minimum visual width; counts are exact.' : '')) + '" aria-label="Filter ' + (kind === 'severity' ? 'CVE severity' : kind === 'band' ? 'port risk' : 'service') + ' ' + escapeHtml(name) + ': ' + count + (kind === 'severity' ? ' candidate matches' : ' ports') + qualification + '"><span class="bar-label">' + (kind !== 'service' ? '<span class="severity-dot"></span>' : '') + escapeHtml(label) + (unverified ? ' <span class="unverified-mark" aria-hidden="true">?</span>' : '') + '</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:' + width + '%"></span></span><span class="bar-number">' + count + '</span></button>';
   }).join('') : '<p class="helper">No service observations.</p>';
 }
 function renderCharts() {
@@ -495,7 +547,7 @@ function renderCharts() {
 }
 function applyFilters() { state.page = 0; renderMetrics(); renderTable(); renderCharts(); }
 function copyButton(value, label) {
-  return '<button class="icon-button" data-copy="' + escapeHtml(value) + '" aria-label="Copy ' + escapeHtml(label) + '" title="Copy ' + escapeHtml(label) + '"><svg><use href="#i-copy"/></svg></button>';
+  return '<button class="icon-button" data-copy="' + escapeHtml(value) + '" aria-label="Copy ' + escapeHtml(label) + '" data-tooltip="Copy ' + escapeHtml(label) + '"><svg><use href="#i-copy"/></svg></button>';
 }
 function renderDetail(index) {
   const row = state.visibleRows[index];
@@ -510,7 +562,7 @@ function renderDetail(index) {
   const boundedScore = Math.max(0, Math.min(score, 10));
   $('#detail-content').innerHTML = (unverified ? '<div class="detail-confidence"><strong>Unverified CVE candidate</strong>Service-wide wildcard matches do not confirm that this product or version is vulnerable. Verify applicability before acting. The report score below is unchanged.</div>' : '')
     + '<section class="detail-block"><div class="risk-summary"><div><p class="helper">' + (unverified ? 'Unverified report port score' : 'Report port risk score') + '</p><span class="risk-value ' + (score ? band : 'muted') + '">' + (score ? score.toFixed(1) + ' <small>/ 10</small>' : '—') + '</span></div>' + (score ? '<span class="risk-pill ' + band + (unverified ? ' unverified' : '') + '">' + titleCase(band) + ' port risk' + (unverified ? ' · unverified' : '') + '</span>' : '<span class="muted">No CVE-based score</span>') + '</div><div class="risk-gauge ' + band + '" role="meter" aria-label="' + (unverified ? 'Unverified report port risk score' : 'Report port risk score') + '" aria-valuemin="0" aria-valuemax="10" aria-valuenow="' + boundedScore + '" aria-valuetext="' + (score ? score.toFixed(1) + ' out of 10, ' + band + (unverified ? ', unverified' : '') : 'No CVE-based score; service safety is unknown') + '"><span style="width:' + boundedScore * 10 + '%"></span></div><p class="helper">Critical ≥9 · High ≥7.5 · Medium ≥5 · Low &lt;5</p></section>'
-    + '<section class="detail-block"><h3>Connection details</h3><dl class="detail-grid">' + fields.map(([label, value]) => '<dt>' + label + '</dt><dd class="mono" title="' + escapeHtml(value) + '">' + escapeHtml(label === 'Observed' ? formatDate(value) || 'Unknown' : value) + '</dd><dd>' + copyButton(value, label) + '</dd>').join('') + '</dl></section>'
+    + '<section class="detail-block"><h3>Connection details</h3><dl class="detail-grid">' + fields.map(([label, value]) => '<dt>' + label + '</dt><dd class="mono" data-tooltip="' + escapeHtml(value) + '">' + escapeHtml(label === 'Observed' ? formatDate(value) || 'Unknown' : value) + '</dd><dd>' + copyButton(value, label) + '</dd>').join('') + '</dl></section>'
     + '<section class="detail-block"><div class="panel-title"><h3>Banner &amp; evidence</h3>' + (row.banner ? copyButton(row.banner, 'banner') : '') + '</div><pre class="banner-text">' + escapeHtml(row.banner || 'No banner captured.') + '</pre>' + (Object.keys(row.tls_info || {}).length ? '<h3>TLS details</h3><pre class="banner-text">' + escapeHtml(JSON.stringify(row.tls_info, null, 2)) + '</pre>' : '') + '</section>'
     + '<section class="detail-block"><h3>CVE candidates <span class="muted">(' + vulns.length + ')</span></h3><p class="helper">A CVE match is not proof of exposure. CVE severity may differ from the port risk band.</p>' + (vulns.length ? vulns.map((v) => {
       const level = severity(v.severity), id = String(v.cve_id || 'Unknown CVE');
@@ -566,8 +618,126 @@ function trapSetupFocus(event) {
   if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
 }
+function bindTooltips() {
+  const tip = $('#dashboard-tooltip');
+  if (!tip) return;
+  const content = tip.querySelector('.tooltip-content');
+  const triggerFor = (element) => element instanceof Element ? element.closest('[data-tooltip]') : null;
+  const insideTip = (node) => node instanceof Node && tip.contains(node);
+  let trigger, focusOwner, hideTimer, pointerX;
+  let dismissedByEscape = false;
+
+  function clearDescription() {
+    if (!focusOwner) return;
+    const ids = (focusOwner.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== tip.id);
+    if (ids.length) focusOwner.setAttribute('aria-describedby', ids.join(' '));
+    else focusOwner.removeAttribute('aria-describedby');
+    focusOwner = null;
+  }
+
+  function hide() {
+    clearTimeout(hideTimer);
+    clearDescription();
+    if (tip.matches(':popover-open')) tip.hidePopover();
+    tip.hidden = true;
+    trigger = null;
+  }
+
+  function place() {
+    if (!trigger) return;
+    if (!trigger.isConnected || !trigger.getClientRects().length) { hide(); return; }
+    const { left, right, top, bottom, width } = trigger.getBoundingClientRect();
+    const viewportWidth = document.documentElement.clientWidth;
+    if (bottom <= 0 || top >= innerHeight || right <= 0 || left >= viewportWidth) { hide(); return; }
+    const { width: tipWidth, height: tipHeight } = tip.getBoundingClientRect();
+    const inset = 12, gap = 8;
+    const center = pointerX ?? left + width / 2;
+    const x = Math.max(inset, Math.min(center - tipWidth / 2, viewportWidth - tipWidth - inset));
+    const above = bottom + gap + tipHeight > innerHeight - inset && top - gap - tipHeight >= inset;
+    const y = above ? top - gap - tipHeight : bottom + gap;
+    tip.style.left = x + 'px';
+    tip.style.top = Math.max(inset, Math.min(y, innerHeight - tipHeight - inset)) + 'px';
+    tip.style.setProperty('--tooltip-arrow', Math.max(12, Math.min(center - x, tipWidth - 12)) + 'px');
+    tip.dataset.placement = above ? 'above' : 'below';
+  }
+
+  function show(target, x, focus) {
+    const hint = target?.dataset.tooltip;
+    if (!hint?.trim()) return;
+    if (trigger !== target) {
+      hide();
+      trigger = target;
+      const container = target.closest('dialog[open]') || document.body;
+      if (tip.parentElement !== container) container.append(tip);
+      content.textContent = hint;
+      tip.hidden = false;
+      tip.showPopover?.();
+    }
+    clearTimeout(hideTimer);
+    pointerX = x;
+    if (focus && focus !== focusOwner && focus.getAttribute('aria-label') !== hint) {
+      clearDescription();
+      focusOwner = focus;
+      focus.setAttribute('aria-describedby', [focus.getAttribute('aria-describedby'), tip.id].filter(Boolean).join(' '));
+    }
+    place();
+  }
+
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (!trigger?.matches(':hover') && !tip.matches(':hover') && !focusOwner) hide();
+    }, 160);
+  }
+
+  document.addEventListener('pointerover', (event) => {
+    if (event.pointerType === 'touch' || dismissedByEscape) return;
+    if (insideTip(event.target)) { clearTimeout(hideTimer); return; }
+    const target = triggerFor(event.target);
+    if (target && target !== triggerFor(event.relatedTarget)) show(target, event.clientX);
+  }, true);
+  document.addEventListener('pointermove', (event) => {
+    if (!dismissedByEscape || event.pointerType === 'touch') return;
+    dismissedByEscape = false;
+    if (!trigger) show(triggerFor(event.target), event.clientX);
+  }, true);
+  document.addEventListener('pointerout', (event) => {
+    if (!trigger) return;
+    const leftTrigger = triggerFor(event.target) === trigger && triggerFor(event.relatedTarget) !== trigger;
+    const leftTip = insideTip(event.target) && !insideTip(event.relatedTarget);
+    if (leftTrigger || leftTip) scheduleHide();
+  }, true);
+  document.addEventListener('focusin', (event) => {
+    if (event.target.matches(':focus-visible')) show(triggerFor(event.target), null, event.target);
+  });
+  document.addEventListener('focusout', (event) => {
+    if (triggerFor(event.target) !== trigger) return;
+    clearDescription();
+    scheduleHide();
+  });
+  document.addEventListener('click', (event) => {
+    if (!insideTip(event.target)) hide();
+  }, true);
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !trigger) return;
+    dismissedByEscape = true;
+    hide();
+  });
+  window.addEventListener('resize', place);
+  window.addEventListener('scroll', (event) => { if (!insideTip(event.target)) place(); }, { capture: true, passive: true });
+
+  new MutationObserver(() => {
+    if (!trigger) return;
+    if (!trigger.isConnected || !trigger.dataset.tooltip) { hide(); return; }
+    if (content.textContent !== trigger.dataset.tooltip) {
+      content.textContent = trigger.dataset.tooltip;
+      place();
+    }
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-tooltip'] });
+}
 function bindEvents() {
   decorateSelects();
+  bindTooltips();
   try { setCompact(localStorage.getItem('netscope-compact') === 'true'); } catch (_) { setCompact(false); }
   setTheme(document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
   setSetup(!mobile.matches, false);
@@ -579,6 +749,10 @@ function bindEvents() {
   $('#toggle-setup').addEventListener('click', () => setSetup($('#toggle-setup').getAttribute('aria-expanded') !== 'true'));
   $('#close-setup').addEventListener('click', () => setSetup(false));
   $('#empty-setup').addEventListener('click', () => setSetup(true));
+  const openBreakdown = () => { if (location.hash === '#analysis') $('#analysis').open = true; };
+  $('[href="#analysis"]').addEventListener('click', () => { $('#analysis').open = true; });
+  window.addEventListener('hashchange', openBreakdown);
+  openBreakdown();
   form.addEventListener('submit', submitScan);
   form.addEventListener('input', updateReadiness);
   form.addEventListener('change', updateReadiness);
@@ -659,7 +833,7 @@ function bindEvents() {
     if (drawer.open && !editing && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault(); renderDetail(state.detailIndex + (event.key === 'ArrowUp' ? -1 : 1));
     } else if (!editing && !drawer.open && !document.body.classList.contains('setup-open') && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      if (event.key === '/') { event.preventDefault(); $('#search-input').focus(); }
+      if (event.key === '/' && state.report) { event.preventDefault(); $('#search-input').focus(); }
       if (event.key.toLowerCase() === 'r') loadJobs().catch(() => setOffline(true));
     }
   });

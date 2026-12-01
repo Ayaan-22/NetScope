@@ -144,7 +144,16 @@ async function screenshot(page, name) {
         } else {
           assert(await page.locator('#empty-state').isVisible());
           assert.equal(await page.locator('#open-html').getAttribute('aria-disabled'), 'true');
-          if (mode === 'scanning') { assert(await page.locator('#scan-activity progress').isVisible()); assert(await page.locator('#start-scan').isDisabled()); assert.match(await page.locator('#empty-state h3').textContent(), /progress/); }
+          assert.equal(await page.locator('#download-csv').getAttribute('aria-disabled'), 'true');
+          assert.equal(await page.locator('#metric-hosts').textContent(), '—');
+          assert.equal(await page.locator('#search-input').isVisible(), false);
+          if (mode === 'scanning') {
+            assert(await page.locator('#scan-activity progress').isVisible());
+            assert.equal(await page.locator('#scan-activity [aria-current="step"]').textContent(), 'Scan ports');
+            assert.equal(await page.locator('#scan-activity').getByText('Discover hosts', { exact: true }).count(), 0);
+            assert(await page.locator('#start-scan').isDisabled());
+            assert.match(await page.locator('#empty-state h3').textContent(), /progress/);
+          }
         }
         await a11y(page, label);
         await screenshot(page, label);
@@ -154,6 +163,52 @@ async function screenshot(page, name) {
     check('24 populated/empty/scanning screenshots including 1080p; 44px rows, 50-row default, no page overflow or nested table scrolling');
 
     const { page, context, control } = await contextFor(browser, 1440, 900, 'dark');
+    const hosts = page.locator('[data-kpi="hosts"]');
+    const tooltip = page.locator('#dashboard-tooltip');
+    assert.equal(await page.locator('[title]').count(), 0);
+    await hosts.hover();
+    await tooltip.waitFor({ state: 'visible' });
+    assert.match(await tooltip.textContent(), /highest-risk port per host/);
+    await tooltip.hover();
+    await page.waitForTimeout(200);
+    assert(await tooltip.isVisible());
+    await page.keyboard.press('Escape');
+    assert.equal(await tooltip.isVisible(), false);
+    await page.locator('[data-kpi="ports"]').press('Shift+Tab');
+    await tooltip.waitFor({ state: 'visible' });
+    assert(await hosts.evaluate((node) => node === document.activeElement));
+    assert.equal(await hosts.getAttribute('aria-describedby'), 'dashboard-tooltip');
+    await page.keyboard.press('Tab');
+    assert.match(await tooltip.textContent(), /all open ports/);
+    assert.equal(await hosts.getAttribute('aria-describedby'), null);
+    await page.keyboard.press('Escape');
+    await page.locator('#compact-toggle').hover();
+    assert.equal(await tooltip.textContent(), 'Use 40px rows instead of 44px');
+    await page.locator('#compact-toggle').click();
+    await page.locator('#results-title').hover();
+    await page.locator('#compact-toggle').hover();
+    assert.match(await tooltip.textContent(), /Switch to 44px/);
+    await page.locator('#compact-toggle').click();
+    await page.locator('#severity-chart [data-chart-value="high"]').hover();
+    assert.match(await tooltip.textContent(), /Includes 1 unverified match/);
+    await page.keyboard.press('Escape');
+    await page.locator('.cve-pill.unverified').first().hover();
+    assert.match(await tooltip.textContent(), /Unverified wildcard match/);
+    await page.keyboard.press('Escape');
+    check('A single themed tooltip covers summary cards, Compact, chart bars, and result labels, with keyboard support');
+    const reportSections = page.getByRole('navigation', { name: 'Report sections' });
+    await page.locator('#analysis > summary').click();
+    assert.equal(await page.locator('#analysis').getAttribute('open'), null);
+    await reportSections.getByRole('link', { name: 'Breakdown' }).click();
+    assert.equal(await page.locator('#analysis').getAttribute('open'), '');
+    await reportSections.getByRole('link', { name: 'Overview' }).click();
+    assert(await page.locator('#ports').isVisible());
+    assert.equal(await page.locator('#advanced-settings').getAttribute('open'), null);
+    await page.locator('#export-menu summary').click();
+    assert.equal(await page.locator('#download-csv').getAttribute('href'), saved.files?.csv ? '/api/reports/' + saved.id + '/files/csv' : '#');
+    assert.equal(await page.locator('#download-csv').getAttribute('aria-disabled'), String(!saved.files?.csv));
+    await page.locator('#export-menu summary').click();
+    check('Report navigation opens the breakdown, ports are accessible with Advanced closed, and CSV export is available');
     assert.match(await page.locator('[data-severity="all"]').textContent(), /All ports\s*37/);
     assert.match(await page.locator('.filter-label').textContent(), /CVE severity:/);
     assert.equal(await page.locator('#show-services').isVisible(), false);
@@ -162,7 +217,7 @@ async function screenshot(page, name) {
     assert.equal(await page.locator('.cve-pill.unverified').count(), 2);
     assert.equal(await page.locator('.risk-none').count(), 35);
     assert.equal(await page.locator('.risk-pill.zero').count(), 0);
-    assert.match(await page.locator('.cve-pill.unverified').first().getAttribute('title'), /Unverified/);
+    assert.match(await page.locator('.cve-pill.unverified').first().getAttribute('data-tooltip'), /Unverified/);
     const criticalBar = page.locator('#risk-chart [data-chart-value="critical"]');
     assert.match(await criticalBar.getAttribute('aria-label'), /unverified/);
     assert.equal(await criticalBar.locator('.bar-fill').evaluate((el) => el.style.width), '12%');
@@ -215,10 +270,15 @@ async function screenshot(page, name) {
     assert.match(await page.locator('.detail-confidence').textContent(), /Unverified/);
     const observed = page.locator('.detail-grid dt').filter({ hasText: /^Observed$/ });
     const observedValue = observed.locator('xpath=following-sibling::dd[1]');
-    assert.equal(await observedValue.getAttribute('title'), saved.results.find((row) => row.port === 22).scan_time);
+    assert.equal(await observedValue.getAttribute('data-tooltip'), saved.results.find((row) => row.port === 22).scan_time);
     assert.doesNotMatch(await observedValue.textContent(), /T\d{2}:\d{2}:\d{2}/);
     await page.locator('[aria-label="Copy Observed"]').click();
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await observedValue.getAttribute('title'));
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await observedValue.getAttribute('data-tooltip'));
+    await observedValue.hover();
+    assert(await tooltip.isVisible());
+    assert.match(await tooltip.textContent(), /T\d{2}:\d{2}:\d{2}/);
+    assert.equal(await tooltip.evaluate((node) => node.closest('dialog')?.id), 'evidence-drawer');
+    assert.equal(await page.locator('[title]').count(), 0);
     const firstTitle = await page.locator('#detail-title').textContent();
     await page.keyboard.press('ArrowDown'); assert.notEqual(await page.locator('#detail-title').textContent(), firstTitle);
     await page.keyboard.press('ArrowUp'); assert.equal(await page.locator('#detail-title').textContent(), firstTitle);
@@ -293,6 +353,8 @@ async function screenshot(page, name) {
     assert.match(await page.locator('#scan-error').textContent(), /Public targets/);
     control.scanError = '';
     await page.locator('#start-scan').click(); await page.locator('#scan-activity:not(.hidden)').waitFor();
+    assert.equal(await page.locator('#scan-activity [aria-current="step"]').textContent(), 'Queued');
+    assert(await page.locator('#scan-activity').getByText('Discover hosts', { exact: true }).isVisible());
     const payload = findings.scanPosts.at(-1);
     assert.deepEqual(payload, { target: '192.168.0.0/24', ports: '22,80,443', discover_first: true, timeout: 2.5, concurrency: 100, batch_size: 10, use_nmap: false, authorize_scan: true, allow_public_targets: false, exclude: ['192.168.0.1', '192.168.0.50'], formats: ['html','json','csv'] });
     assert(await page.locator('#start-scan').isDisabled());
@@ -313,7 +375,7 @@ async function screenshot(page, name) {
     if (!useFixture && previews.length > 1) {
       const other = previews[1];
       await page.locator('#report-select').selectOption(other.id);
-      await page.waitForFunction((id) => document.querySelector('#report-select').title === id && document.querySelector('#results').getAttribute('aria-busy') === 'false', other.id);
+      await page.waitForFunction((id) => document.querySelector('#report-select').dataset.tooltip === id && document.querySelector('#results').getAttribute('aria-busy') === 'false', other.id);
       assert.match(await page.locator('#report-select option:checked').textContent(), / · /);
       control.reportFailures.add(saved.id);
       await page.locator('#report-select').selectOption(saved.id);
@@ -379,6 +441,10 @@ async function screenshot(page, name) {
     await context.close();
 
     const narrow = await contextFor(browser, 390, 844, 'light');
+    await narrow.page.locator('[data-kpi="risk"]').hover();
+    const narrowTip = await narrow.page.locator('#dashboard-tooltip').boundingBox();
+    assert(narrowTip && narrowTip.x >= 12 && narrowTip.x + narrowTip.width <= 378);
+    await narrow.page.keyboard.press('Escape');
     await narrow.page.locator('#toggle-setup').click();
     assert.equal(await narrow.page.locator('#setup-panel').getAttribute('role'), 'dialog');
     await narrow.page.locator('#close-setup').focus(); await narrow.page.keyboard.press('Shift+Tab');
