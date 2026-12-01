@@ -136,6 +136,10 @@ class WindowsTrayController:
                 ctypes.windll.user32.PostMessageW(self._hwnd, WM_DESTROY, 0, 0)
 
     def _run_loop(self) -> None:  # pragma: no cover - requires live Win32 desktop session
+        if sys.platform != "win32":
+            self._ready.set()
+            return
+
         from ctypes import wintypes
 
         user32 = ctypes.windll.user32
