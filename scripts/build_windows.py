@@ -22,16 +22,24 @@ def main() -> None:
     work_dir.mkdir(parents=True, exist_ok=True)
     release_dir.mkdir(exist_ok=True)
 
+    icon_path = ROOT / "assets" / "netscope.ico"
+    if not icon_path.is_file():
+        subprocess.run([sys.executable, str(ROOT / "scripts/generate_icon.py")], cwd=ROOT, check=True)
+    version_file = ROOT / "assets" / "version_info.txt"
+
     subprocess.run(
         [
             sys.executable, "-m", "PyInstaller",
             "--name", "NetScope", "--onedir", "--noconfirm", "--noupx",
+            "--icon", str(icon_path),
+            "--version-file", str(version_file),
             "--paths", str(ROOT),
             "--specpath", str(work_dir),
             "--workpath", str(work_dir / "pyinstaller"),
             "--distpath", str(bundle_dir),
             "--add-data", f"{ROOT / 'src/dashboard/static'}:src/dashboard/static",
             "--add-data", f"{ROOT / 'config/cve_db.csv'}:config",
+            "--add-data", f"{icon_path}:assets",
             "--recursive-copy-metadata", "fastapi",
             "--recursive-copy-metadata", "uvicorn",
             "--copy-metadata", "PyYAML",

@@ -12,6 +12,8 @@ build/
 develop-eggs/
 dist/
 downloads/
+!download-site/dist/
+!download-site/dist/downloads/
 eggs/
 .eggs/
 lib/

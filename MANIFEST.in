@@ -2,7 +2,8 @@ include README.md LICENSE CHANGELOG.md SECURITY.md CONTRIBUTING.md
 include requirements.txt requirements-dev.txt requirements-tools.txt
 recursive-include config *.csv *.example
 recursive-include docs *.md
-include scripts/build_windows.py scripts/windows_launcher.py
+recursive-include assets *.ico *.txt
+include scripts/build_windows.py scripts/windows_launcher.py scripts/generate_icon.py scripts/create_shortcut.py
 recursive-exclude reports *
 recursive-exclude logs *
 exclude config/settings.yaml
