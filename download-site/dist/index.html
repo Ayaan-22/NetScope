@@ -7,10 +7,26 @@
   <meta name="theme-color" content="#0b110f">
   <title>NetScope · Download Center</title>
   <link rel="icon" href="./assets/favicon.png" type="image/png">
+  <script src="./theme.js"></script>
   <link rel="stylesheet" href="./styles.css">
-  <script src="./site.js?preview=control-center" defer></script>
+  <script src="./site.js" defer></script>
 </head>
 <body id="top">
+  <svg class="icon-symbols" width="0" height="0" aria-hidden="true">
+    <!-- GitHub Mark from Primer Octicons. Copyright GitHub Inc. (MIT). -->
+    <symbol id="github-mark" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/>
+    </symbol>
+    <symbol id="theme-sun" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4m0-13.4-1.4 1.4M6.7 17.3l-1.4 1.4"/>
+      </g>
+    </symbol>
+    <symbol id="theme-moon" viewBox="0 0 24 24">
+      <path d="M20.5 15A8.7 8.7 0 0 1 9 3.5 8.75 8.75 0 1 0 20.5 15Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="container header-inner">
@@ -22,7 +38,14 @@
         <a href="#preview">Preview</a>
         <a href="#setup">Setup</a>
       </nav>
-      <a class="button button-outline header-source" href="https://github.com/Ayaan-22/NetScope">View source</a>
+      <div class="header-actions">
+        <button class="button button-outline theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light mode" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#theme-sun"/></svg>
+        </button>
+        <a class="button button-outline header-source" href="https://github.com/Ayaan-22/NetScope" aria-label="View source on GitHub">
+          <svg class="icon github-icon" aria-hidden="true"><use href="#github-mark"/></svg><span class="header-source-label">View source</span>
+        </a>
+      </div>
     </div>
   </header>
   <main id="main">
@@ -65,14 +88,16 @@
             <div class="windows-tile" aria-hidden="true">
               <span class="windows-icon"><i></i><i></i><i></i><i></i></span>
             </div>
-            <div><h3>Windows portable</h3><p>Includes the redesigned Control Center.</p></div>
+            <div><h3>Windows portable</h3><p>Run the Control Center straight from the extracted folder.</p></div>
           </div>
           <dl class="release-details">
             <div><dt>Version</dt><dd>2.1.0</dd></div>
             <div><dt>Architecture</dt><dd>x64</dd></div>
-            <div><dt>Download size</dt><dd>13.9 MB</dd></div>
+            <div><dt>ZIP size</dt><dd>13.9 MB</dd></div>
           </dl>
-          <a class="button button-primary release-download" href="./downloads/NetScope-2.1.0-windows-x64.zip" download>Download ZIP</a>
+          <a class="button button-primary release-download" href="./downloads/NetScope-2.1.0-windows-x64.zip" download>
+            <span class="download-icon" aria-hidden="true"></span>Download ZIP
+          </a>
         </div>
         <details class="release-verification" id="checksum">
           <summary>Verify the download <span class="chevron" aria-hidden="true"></span></summary>
@@ -103,11 +128,14 @@
           </div>
           <span class="preview-label">Sample data</span>
         </div>
-        <div id="preview-pane" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
-          <a id="preview-full" class="screenshot-link" href="./assets/overview-control-center.webp" target="_blank" rel="noopener" aria-label="Open full-size overview screenshot in a new tab">
+        <div id="preview-pane">
+          <a id="preview-full" class="screenshot-link" href="./assets/overview-control-center.webp" target="_blank" rel="noopener" aria-label="Open full size for the Overview screenshot (new tab)" aria-describedby="preview-description">
             <img id="preview-image" src="./assets/overview-control-center.webp" width="1440" height="900" alt="NetScope overview showing scan totals and a table of open ports in a sample report" loading="lazy" decoding="async">
+            <div class="preview-caption">
+              <p id="preview-description">See the selected target, summary metrics, and open ports in one report.</p>
+              <span class="preview-expand">Open full size <span aria-hidden="true">↗</span></span>
+            </div>
           </a>
-          <p id="preview-description">See the selected target, summary metrics, and open ports in one report.</p>
         </div>
       </div>
     </section>
@@ -119,7 +147,7 @@
       </div>
       <ol class="setup-steps">
         <li><h3>Extract the ZIP</h3><p>Use <strong>Extract All</strong> and keep NetScope.exe and its accompanying files in the same folder.</p></li>
-        <li><h3>Run NetScope.exe</h3><p>The dashboard opens in your default browser. Keep the NetScope console open while you use it.</p></li>
+        <li><h3>Run NetScope.exe</h3><p>The dashboard opens in a NetScope window or in your browser. Keep the NetScope console open while you use it.</p></li>
         <li><h3>Start an assessment</h3><p>Choose a device or network you’re authorized to assess. Review the results or export a report as HTML, JSON, or CSV.</p></li>
       </ol>
       <div class="faq" aria-label="Common setup questions">
@@ -133,7 +161,9 @@
     <div class="container footer-inner">
       <a class="brand" href="#top" aria-label="NetScope home"><span class="brand-mark" aria-hidden="true"></span><span>NetScope</span></a>
       <p>Open-source network assessment for Windows.</p>
-      <a href="https://github.com/Ayaan-22/NetScope">GitHub</a>
+      <a class="github-link" href="https://github.com/Ayaan-22/NetScope">
+        <svg class="icon github-icon" aria-hidden="true"><use href="#github-mark"/></svg>GitHub
+      </a>
     </div>
   </footer>
 </body>

@@ -33,10 +33,12 @@ function selectTab(tab) {
   screenshot.src = path;
   screenshot.alt = views[view].alt;
   screenshotLink.href = path;
-  screenshotLink.setAttribute("aria-label", "Open full-size " + tab.textContent + " screenshot in a new tab");
+  screenshotLink.setAttribute("aria-label", `Open full size for the ${tab.textContent} screenshot (new tab)`);
   description.textContent = views[view].caption;
 }
 
+preview.setAttribute("role", "tabpanel");
+preview.setAttribute("aria-labelledby", tabs[0].id);
 tabList.hidden = false;
 for (const tab of tabs) tab.addEventListener("click", () => selectTab(tab));
 tabList.addEventListener("keydown", (event) => {
