@@ -4,10 +4,61 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="google-site-verification" content="3zCPPJOKAet2D_y2Cp_ZQlfQMbExNfv8vYU0je-PF7I">
-  <meta name="description" content="Download NetScope for Windows to discover devices, inspect open ports, and review potential CVE matches from a local dashboard.">
+  <meta name="description" content="Download NetScope, a portable Windows network scanner for device discovery, open port review, and potential CVE matches in a local control center.">
   <meta name="theme-color" content="#0b110f">
-  <title>NetScope · Download Center</title>
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://ayaan-22.github.io/NetScope/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NetScope">
+  <meta property="og:title" content="NetScope Windows Network Scanner | Download Center">
+  <meta property="og:description" content="Download NetScope, a portable Windows network scanner for device discovery, open port review, and potential CVE matches in a local control center.">
+  <meta property="og:url" content="https://ayaan-22.github.io/NetScope/">
+  <meta property="og:image" content="https://ayaan-22.github.io/NetScope/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="NetScope Windows network scanner download center with a preview of its local dashboard">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NetScope Windows Network Scanner | Download Center">
+  <meta name="twitter:description" content="Download NetScope, a portable Windows network scanner for device discovery, open port review, and potential CVE matches in a local control center.">
+  <meta name="twitter:image" content="https://ayaan-22.github.io/NetScope/assets/og-image.png">
+  <meta name="twitter:image:alt" content="NetScope Windows network scanner download center with a preview of its local dashboard">
+  <title>NetScope Windows Network Scanner | Download Center</title>
   <link rel="icon" href="./assets/favicon.png" type="image/png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://ayaan-22.github.io/NetScope/#website",
+        "url": "https://ayaan-22.github.io/NetScope/",
+        "name": "NetScope Download Center",
+        "publisher": { "@id": "https://ayaan-22.github.io/NetScope/#person" }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://ayaan-22.github.io/NetScope/#person",
+        "name": "Ayaan Irfan",
+        "sameAs": [
+          "https://github.com/Ayaan-22",
+          "https://linkedin.com/in/ayaan-irfan-819416227"
+        ]
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://ayaan-22.github.io/NetScope/#software",
+        "name": "NetScope",
+        "description": "Open-source Windows network scanner for device discovery, open port review, and potential CVE matches.",
+        "codeRepository": "https://github.com/Ayaan-22/NetScope",
+        "programmingLanguage": "Python",
+        "operatingSystem": "Windows",
+        "author": { "@id": "https://ayaan-22.github.io/NetScope/#person" },
+        "url": "https://ayaan-22.github.io/NetScope/",
+        "isPartOf": { "@id": "https://ayaan-22.github.io/NetScope/#website" }
+      }
+    ]
+  }
+  </script>
   <script src="./theme.js"></script>
   <link rel="stylesheet" href="./styles.css">
   <script src="./site.js" defer></script>
@@ -129,7 +180,7 @@
           </div>
           <span class="preview-label">Sample data</span>
         </div>
-        <div id="preview-pane">
+        <div id="preview-pane" role="tabpanel" aria-labelledby="tab-overview">
           <a id="preview-full" class="screenshot-link" href="./assets/overview-control-center.webp" target="_blank" rel="noopener" aria-label="Open full size for the Overview screenshot (new tab)" aria-describedby="preview-description">
             <img id="preview-image" src="./assets/overview-control-center.webp" width="1440" height="900" alt="NetScope overview showing scan totals and a table of open ports in a sample report" loading="lazy" decoding="async">
             <div class="preview-caption">
@@ -151,7 +202,7 @@
         <li><h3>Run NetScope.exe</h3><p>The dashboard opens in a NetScope window or in your browser. Keep the NetScope console open while you use it.</p></li>
         <li><h3>Start an assessment</h3><p>Choose a device or network you’re authorized to assess. Review the results or export a report as HTML, JSON, or CSV.</p></li>
       </ol>
-      <div class="faq" aria-label="Common setup questions">
+      <div class="faq" role="group" aria-label="Common setup questions">
         <details><summary>Do I need Python or Nmap? <span class="chevron" aria-hidden="true"></span></summary><p>Python comes with the Windows ZIP. Nmap is optional and can add service and version details when installed separately.</p></details>
         <details><summary>Where are reports stored? <span class="chevron" aria-hidden="true"></span></summary><p>By default, reports and logs stay under <code>%LOCALAPPDATA%\NetScope</code> on your PC.</p></details>
         <details><summary>Is the executable signed? <span class="chevron" aria-hidden="true"></span></summary><p>This release is unsigned. The <a href="#checksum" id="checksum-jump">download checksum</a> lets you compare your ZIP with the file distributed here.</p></details>
