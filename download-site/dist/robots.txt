@@ -1,4 +1,2 @@
 User-agent: *
 Allow: /
-
-Sitemap: https://ayaan-22.github.io/NetScope/sitemap.xml

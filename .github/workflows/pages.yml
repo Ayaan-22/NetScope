@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
     paths:
+      - "download-site/src/**"
       - "download-site/dist/**"
+      - "download-site/build.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -26,8 +28,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+        id: pages
         with:
           enablement: true
+      - name: Build download site SEO metadata
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          GITHUB_PAGES_URL: ${{ steps.pages.outputs.base_url }}
+        run: python3 download-site/build.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: download-site/dist

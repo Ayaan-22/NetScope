@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+{{SITEMAP_LINE}}
